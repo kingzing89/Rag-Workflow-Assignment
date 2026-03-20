@@ -1,11 +1,14 @@
 import os
 import streamlit as st
-from dotenv import load_dotenv
 from rag_pipeline import query, ingest, load_dataset, load_index, INDEX_PATH
 
-load_dotenv()
-
 DATASET_PATH = "FO_Intelligence_Dataset_Template.xlsx"
+
+def get_api_key():
+    try:
+        return st.secrets["GROQ_API_KEY"]
+    except Exception:
+        return os.environ.get("GROQ_API_KEY", "")
 
 st.set_page_config(page_title="Family Office Intelligence", page_icon="🏦", layout="wide")
 
@@ -82,13 +85,13 @@ st.markdown("---")
 
 
 def run_query(question):
-    api_key = os.environ.get("GROQ_API_KEY", "")
+    api_key = get_api_key()
     if not api_key:
-        st.error("GROQ_API_KEY not found. Make sure your .env file contains GROQ_API_KEY=your_key")
+        st.error("GROQ_API_KEY not configured. Add it in Streamlit Cloud → App settings → Secrets.")
         return
 
     if not os.path.exists(INDEX_PATH):
-        with st.spinner("First run — embedding dataset, this takes about 60 seconds..."):
+        with st.spinner("Building index for the first time — takes about 60 seconds..."):
             try:
                 ingest(DATASET_PATH)
             except Exception as e:
